@@ -449,6 +449,20 @@ class AddressComponentVisitor(CanadianAddressVisitor):
             if province:
                 break
         if province:
+            # Remove duplicate province code: if the same 2-letter code appears again before this one,
+            # the earlier one is an extra copy that should be excluded from the municipality.
+            # Commas and postal codes between copies are skipped; any other token ends the search.
+            if province in PROVINCE_CODES:  # Only 2-letter codes, not full names
+                for i in range(province_start - 1, -1, -1):
+                    t = tokens[i]
+                    if t.type == P.COMMA:
+                        continue
+                    if pc_start >= 0 and pc_start <= i <= pc_end:
+                        continue
+                    if t.type == P.WORD and t.text == province:
+                        province_start = i
+                    else:
+                        break
             self._set(province=province)
         country = -1
         for i in range(len(tokens) - 1, -1, -1):
